@@ -11,6 +11,7 @@ jest.mock("next-auth/react", () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useSession: () => ({ data: null, status: "unauthenticated" }),
   signIn: jest.fn(),
+  signOut: jest.fn(),
 }));
 
 jest.mock("@/components/ProtectedRoute", () => ({
@@ -23,9 +24,12 @@ jest.mock("@/features/dashboard/hooks", () => ({
   useDashboardCards: () => ({ data: [], isLoading: false, error: null, refresh: jest.fn() }),
 }));
 
+const mockRedirect = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
+  redirect: (url: string) => mockRedirect(url),
 }));
 
 describe("app shell", () => {
@@ -38,9 +42,9 @@ describe("app shell", () => {
     expect(screen.getByText("hello")).toBeInTheDocument();
   });
 
-  it("home renders product name", () => {
+  it("home redirects to /login", () => {
     render(<Home />);
-    expect(screen.getByText("Console Core")).toBeInTheDocument();
+    expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
 
   it("store provider supplies redux store", () => {

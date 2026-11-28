@@ -50,9 +50,9 @@ export function BillingPreview({ planId }: { planId: string }) {
   if (!billing) return null;
 
   return (
-    <div className="rounded border p-4 text-sm">
-      <p className="font-medium">Billing preview</p>
-      <p className="mt-1">Total payable: {summaryTotal(billing)}</p>
+    <div className="rounded-2xl border border-stone-200/80 bg-white/85 p-5 text-sm shadow-card backdrop-blur-md">
+      <p className="font-semibold text-stone-900">Billing preview</p>
+      <p className="mt-1 text-stone-600">Total payable: {summaryTotal(billing)}</p>
     </div>
   );
 }

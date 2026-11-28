@@ -9,9 +9,12 @@ export function DashboardCards({ cards }: { cards: DashboardCard[] }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
-        <div key={card.title} className="rounded border p-4">
-          <p className="text-sm text-slate-500">{card.title}</p>
-          <p className="mt-1 text-3xl font-semibold">{card.count}</p>
+        <div
+          key={card.title}
+          className="rounded-2xl border border-stone-200/80 bg-white/85 p-5 shadow-card backdrop-blur-md transition-all hover:bg-white hover:shadow-raised"
+        >
+          <p className="text-sm font-medium text-stone-500">{card.title}</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-stone-900">{card.count}</p>
         </div>
       ))}
     </div>
