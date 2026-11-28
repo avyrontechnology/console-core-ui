@@ -10,6 +10,7 @@ jest.mock("next-auth/react", () => ({
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const mockedSignIn = signIn as jest.Mock;
@@ -32,7 +33,7 @@ describe("LoginForm", () => {
     mockedSignIn.mockResolvedValue({ ok: true });
     render(<LoginForm />);
     await user.type(screen.getByLabelText(/email/i), "a@x.com");
-    await user.type(screen.getByLabelText(/password/i), "secret123");
+    await user.type(screen.getByLabelText(/^password$/i), "secret123");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
     expect(mockedSignIn).toHaveBeenCalledWith(
       "credentials",

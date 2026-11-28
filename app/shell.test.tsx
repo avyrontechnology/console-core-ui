@@ -11,6 +11,7 @@ jest.mock("next-auth/react", () => ({
   SessionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useSession: () => ({ data: null, status: "unauthenticated" }),
   signIn: jest.fn(),
+  signOut: jest.fn(),
 }));
 
 jest.mock("@/components/ProtectedRoute", () => ({
@@ -27,6 +28,7 @@ const mockRedirect = jest.fn();
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: jest.fn() }),
   usePathname: () => "/dashboard",
+  useSearchParams: () => new URLSearchParams(),
   redirect: (url: string) => mockRedirect(url),
 }));
 

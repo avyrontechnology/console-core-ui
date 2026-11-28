@@ -26,7 +26,7 @@ export function Modal({
       role="presentation"
     >
       <div
-        className="w-full max-w-md rounded-lg border border-line bg-surface p-6 shadow-raised"
+        className="w-full max-w-md rounded-2xl border border-stone-200/80 bg-white/95 p-6 shadow-raised backdrop-blur-xl"
         onClick={(event) => event.stopPropagation()}
         role="dialog"
         aria-modal="true"

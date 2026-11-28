@@ -25,6 +25,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // app re-authenticates before the stored access token goes stale.
     maxAge: 23 * 60 * 60,
   },
+  pages: {
+    signIn: "/login",
+  },
   providers: [
     Credentials({
       credentials: {

@@ -18,16 +18,16 @@ export function DataTable<T extends { id: string }>({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-lg border border-line bg-surface py-12 text-center text-sm text-slate-500 shadow-card">
+      <div className="rounded-2xl border border-stone-200/80 bg-white/85 py-12 text-center text-sm text-slate-500 shadow-card backdrop-blur-md">
         {emptyText}
       </div>
     );
   }
   return (
-    <div className="overflow-x-auto rounded-lg border border-line bg-surface shadow-card">
+    <div className="overflow-x-auto rounded-2xl border border-stone-200/80 bg-white/85 shadow-card backdrop-blur-md">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="bg-slate-50">
+          <tr className="bg-stone-50/70">
             {columns.map((col) => (
               <th
                 key={col.key}
