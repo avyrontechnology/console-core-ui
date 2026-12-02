@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-02T18:13:12.656Z",
+  "featureSlug": "users-revamp",
+  "allPassed": true,
+  "stages": {
+    "specHarness": {
+      "valid": true,
+      "issues": [],
+      "specPath": "/home/rishu/personal/avyron/console-core-ui/specs/active/users-revamp/spec.md"
+    },
+    "shadcnHarness": {
+      "compliant": true,
+      "totalFilesScanned": 5,
+      "issues": []
+    },
+    "archHarness": {
+      "compliant": true,
+      "totalFilesScanned": 267,
+      "issues": []
+    },
+    "testHarness": {
+      "allPassed": true,
+      "results": [
+        {
+          "name": "TypeScript Check",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "ESLint",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "Jest Tests & Coverage",
+          "passed": true,
+          "output": null
+        }
+      ]
+    }
+  }
+}

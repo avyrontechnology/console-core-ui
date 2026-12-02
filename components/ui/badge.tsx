@@ -35,6 +35,15 @@ const TONE_VARIANTS: Record<Tone, "default" | "secondary" | "destructive" | "out
   brand: "default",
 };
 
+const TONE_CLASSES: Record<Tone, string> = {
+  neutral: "border-stone-200/90 bg-stone-100 text-stone-600",
+  positive: "border-emerald-200/80 bg-emerald-50 text-emerald-700",
+  caution: "border-amber-200/80 bg-amber-50 text-amber-800",
+  critical: "border-red-200/80 bg-red-50 text-red-700",
+  info: "border-sky-200/80 bg-sky-50 text-sky-700",
+  brand: "border-brand-200/80 bg-brand-50 text-brand-700",
+};
+
 function Badge({
   className,
   variant = "default",
@@ -50,7 +59,11 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={resolvedVariant}
-      className={cn(badgeVariants({ variant: resolvedVariant }), className)}
+      className={cn(
+        badgeVariants({ variant: resolvedVariant }),
+        tone ? TONE_CLASSES[tone] : undefined,
+        className,
+      )}
       {...props}
     />
   );

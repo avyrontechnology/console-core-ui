@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import NewUserPage from "@/app/(admin)/users/new/page";
@@ -31,33 +31,83 @@ jest.mock("next/link", () => ({
   ),
 }));
 
+const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useParams: () => ({ id: "1" }),
 }));
 
 describe("user pages", () => {
-  it("new page renders form", () => {
-    (useRoles as jest.Mock).mockReturnValue({ data: [] });
+  beforeEach(() => {
+    jest.clearAllMocks();
+    (useRoles as jest.Mock).mockReturnValue({
+      data: [
+        {
+          id: "22222222-2222-2222-2222-222222222222",
+          name: "Admin",
+          slug: "admin",
+          is_active: true,
+        },
+      ],
+    });
+  });
+
+  it("new page renders form and guide", () => {
     (useCreateUser as jest.Mock).mockReturnValue({
       create: jest.fn(),
       isSaving: false,
       error: null,
     });
     render(<NewUserPage />);
+    expect(screen.getByRole("heading", { name: /new user/i })).toBeInTheDocument();
+    expect(screen.getByText(/provisioning guide/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /create user/i })).toBeInTheDocument();
   });
 
-  it("detail page renders user and actions", () => {
+  it("detail page renders loading and error states", () => {
+    (useUser as jest.Mock).mockReturnValue({
+      data: null,
+      isLoading: true,
+      error: null,
+    });
+    (useUpdateUser as jest.Mock).mockReturnValue({
+      update: jest.fn(),
+      isSaving: false,
+      error: null,
+    });
+    (useDeleteUser as jest.Mock).mockReturnValue({
+      remove: jest.fn(),
+      isSaving: false,
+      error: null,
+    });
+    const { unmount } = render(<UserDetailPage />);
+    expect(screen.getByRole("status", { name: /loading user details/i })).toBeInTheDocument();
+    unmount();
+
+    (useUser as jest.Mock).mockReturnValue({
+      data: null,
+      isLoading: false,
+      error: "User unavailable",
+    });
+    render(<UserDetailPage />);
+    expect(screen.getByText("User unavailable")).toBeInTheDocument();
+  });
+
+  it("detail page renders user, metadata, and actions", () => {
     (useUser as jest.Mock).mockReturnValue({
       data: {
         id: "1",
         name: "Alice",
         email: "a@x.com",
         phone_number: "+911",
-        partner_id: null,
-        role_id: null,
+        alternate_phone_number: "+919",
+        designation: "Director",
+        partner_id: "p1",
+        role_id: "22222222-2222-2222-2222-222222222222",
         is_active: true,
+        is_admin: true,
+        is_staff: true,
+        current_status: "VERIFIED",
       },
       isLoading: false,
       error: null,
@@ -73,7 +123,9 @@ describe("user pages", () => {
       error: null,
     });
     render(<UserDetailPage />);
-    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Alice" })).toBeInTheDocument();
+    expect(screen.getByText("VERIFIED")).toBeInTheDocument();
+    expect(screen.getByText("+919")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^save$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^delete$/i })).toBeInTheDocument();
   });
@@ -92,6 +144,16 @@ describe("user detail flows", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (useRoles as jest.Mock).mockReturnValue({
+      data: [
+        {
+          id: "22222222-2222-2222-2222-222222222222",
+          name: "Admin",
+          slug: "admin",
+          is_active: true,
+        },
+      ],
+    });
     (useUser as jest.Mock).mockReturnValue({
       data: user,
       isLoading: false,
@@ -99,8 +161,8 @@ describe("user detail flows", () => {
     });
   });
 
-  it("saves name edits", async () => {
-    const u = userEvent.setup();
+  it("saves profile, role, and active status edits", async () => {
+    const u = userEvent.setup({ delay: null });
     const update = jest.fn().mockResolvedValue({ ...user, name: "A2" });
     (useUpdateUser as jest.Mock).mockReturnValue({
       update,
@@ -113,14 +175,43 @@ describe("user detail flows", () => {
       error: null,
     });
     render(<UserDetailPage />);
-    await u.clear(screen.getByLabelText(/name/i));
-    await u.type(screen.getByLabelText(/name/i), "A2");
+    await u.clear(screen.getByLabelText(/^name$/i));
+    await u.type(screen.getByLabelText(/^name$/i), "A2");
+    await u.type(screen.getByLabelText(/designation/i), "Lead");
+    await u.clear(screen.getByLabelText(/phone number/i));
+    await u.type(screen.getByLabelText(/phone number/i), "+91999");
+    await u.selectOptions(screen.getByLabelText(/role/i), "22222222-2222-2222-2222-222222222222");
+    await u.click(screen.getByRole("switch", { name: /account active/i }));
     await u.click(screen.getByRole("button", { name: /^save$/i }));
-    expect(update).toHaveBeenCalledWith("1", expect.objectContaining({ name: "A2" }));
+    expect(update).toHaveBeenCalledWith(
+      "1",
+      expect.objectContaining({
+        name: "A2",
+        designation: "Lead",
+        phone_number: "+91999",
+        role_id: "22222222-2222-2222-2222-222222222222",
+        is_active: false,
+      }),
+    );
   });
 
-  it("deletes after confirm", async () => {
-    const u = userEvent.setup();
+  it("displays saveError alert", () => {
+    (useUpdateUser as jest.Mock).mockReturnValue({
+      update: jest.fn(),
+      isSaving: false,
+      error: "Failed to save",
+    });
+    (useDeleteUser as jest.Mock).mockReturnValue({
+      remove: jest.fn(),
+      isSaving: false,
+      error: null,
+    });
+    render(<UserDetailPage />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to save");
+  });
+
+  it("deletes after AlertDialog confirm", async () => {
+    const u = userEvent.setup({ delay: null });
     const remove = jest.fn().mockResolvedValue(undefined);
     (useUpdateUser as jest.Mock).mockReturnValue({
       update: jest.fn(),
@@ -133,15 +224,17 @@ describe("user detail flows", () => {
       error: null,
     });
     render(<UserDetailPage />);
-    await u.click(screen.getAllByRole("button", { name: /^delete$/i })[0]);
-    await u.click(screen.getAllByRole("button", { name: /^delete$/i })[1]);
+    await u.click(screen.getByRole("button", { name: /^delete$/i }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByText(/this action cannot be undone/i)).toBeInTheDocument();
+    await u.click(within(dialog).getByRole("button", { name: /^delete$/i }));
     expect(remove).toHaveBeenCalledWith("1");
   });
 });
 
 describe("new user flow", () => {
   it("submits valid form to create", async () => {
-    const u = userEvent.setup();
+    const u = userEvent.setup({ delay: null });
     const create = jest.fn().mockResolvedValue({ id: "9" });
     (useCreateUser as jest.Mock).mockReturnValue({
       create,

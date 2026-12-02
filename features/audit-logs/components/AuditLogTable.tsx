@@ -1,6 +1,8 @@
 "use client";
 
 import { Badge, type Tone } from "@/components/ui/badge";
+import type { Column } from "@/components/ui/DataTable";
+import { DataTable } from "@/components/ui/DataTable";
 import type { AuditLog } from "@/types/audit-log";
 
 const ACTION_TONES: Record<string, Tone> = {
@@ -21,39 +23,33 @@ function formatTime(epochMs?: number | null): string {
   return new Date(epochMs).toLocaleString();
 }
 
-export function AuditLogTable({ logs }: { logs: AuditLog[] }) {
-  if (logs.length === 0) {
-    return <p className="text-sm text-slate-500">No audit logs found</p>;
-  }
+const auditLogColumns: Column<AuditLog>[] = [
+  {
+    key: "created_at",
+    header: "Time",
+    cellClassName: "whitespace-nowrap",
+    render: (log) => formatTime(log.created_at),
+  },
+  {
+    key: "action",
+    header: "Action",
+    render: (log) => <Badge tone={actionTone(log.action)}>{log.action}</Badge>,
+  },
+  { key: "resource", header: "Resource" },
+  {
+    key: "resource_id",
+    header: "Resource ID",
+    cellClassName: "max-w-xs truncate font-mono text-xs",
+    render: (log) => log.resource_id ?? "—",
+  },
+  {
+    key: "details",
+    header: "Details",
+    cellClassName: "max-w-md truncate whitespace-normal",
+    render: (log) => log.details ?? "—",
+  },
+];
 
-  return (
-    <div className="overflow-x-auto rounded border">
-      <table className="min-w-full text-sm">
-        <thead className="bg-slate-50 text-left">
-          <tr>
-            <th className="px-3 py-2 font-medium">Time</th>
-            <th className="px-3 py-2 font-medium">Action</th>
-            <th className="px-3 py-2 font-medium">Resource</th>
-            <th className="px-3 py-2 font-medium">Resource ID</th>
-            <th className="px-3 py-2 font-medium">Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.map((log) => (
-            <tr key={log.id} className="border-t">
-              <td className="whitespace-nowrap px-3 py-2">{formatTime(log.created_at)}</td>
-              <td className="px-3 py-2">
-                <Badge tone={actionTone(log.action)}>{log.action}</Badge>
-              </td>
-              <td className="px-3 py-2">{log.resource}</td>
-              <td className="max-w-xs truncate px-3 py-2 font-mono text-xs">
-                {log.resource_id ?? "—"}
-              </td>
-              <td className="max-w-md truncate px-3 py-2">{log.details ?? "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+export function AuditLogTable({ logs }: { logs: AuditLog[] }) {
+  return <DataTable columns={auditLogColumns} rows={logs} emptyText="No audit logs found" />;
 }
