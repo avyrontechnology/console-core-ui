@@ -4,7 +4,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  phone_number: string;
+  phone_number?: string | null;
   alternate_phone_number?: string | null;
   designation?: string | null;
   partner_id: string | null;

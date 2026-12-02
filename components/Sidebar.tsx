@@ -4,48 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useState } from "react";
-import {
-  Award,
-  Bell,
-  Building2,
-  CalendarClock,
-  CreditCard,
-  Database,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ScrollText,
-  ShieldCheck,
-  ShoppingCart,
-  SlidersHorizontal,
-  Users,
-  Wallet,
-} from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { ADMIN_NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", group: "Overview", icon: LayoutDashboard },
-  { href: "/users", label: "Users", group: "Access", icon: Users },
-  { href: "/partners", label: "Partners", group: "Access", icon: Building2 },
-  { href: "/roles", label: "Roles", group: "Access", icon: ShieldCheck },
-  { href: "/user-configs", label: "User Configs", group: "Access", icon: SlidersHorizontal },
-  { href: "/plans", label: "Plans", group: "Billing", icon: Package },
-  { href: "/orders", label: "Orders", group: "Billing", icon: ShoppingCart },
-  { href: "/wallet", label: "Wallet", group: "Billing", icon: Wallet },
-  { href: "/payments", label: "Payments", group: "Billing", icon: CreditCard },
-  { href: "/entitlements", label: "Entitlements", group: "Billing", icon: Award },
-  { href: "/grace", label: "Grace", group: "Billing", icon: CalendarClock },
-  { href: "/partner-meta", label: "Partner Meta", group: "Platform", icon: Database },
-  { href: "/api-keys", label: "API Keys", group: "Platform", icon: KeyRound },
-  { href: "/notifications", label: "Notifications", group: "Platform", icon: Bell },
-  { href: "/audit-logs", label: "Audit Logs", group: "Platform", icon: ScrollText },
-];
 
 export default function Sidebar() {
   const pathname = usePathname();
@@ -56,7 +20,7 @@ export default function Sidebar() {
     void signOut({ callbackUrl: "/login" });
   };
 
-  const groups = NAV.reduce<Record<string, typeof NAV>>((acc, item) => {
+  const groups = ADMIN_NAV_ITEMS.reduce<Record<string, typeof ADMIN_NAV_ITEMS>>((acc, item) => {
     (acc[item.group] ??= []).push(item);
     return acc;
   }, {});
