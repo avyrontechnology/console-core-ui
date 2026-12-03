@@ -37,6 +37,13 @@ export type UpdatePartnerInput = Partial<
   >
 >;
 
+export interface PartnerListParams {
+  offset?: number;
+  limit?: number;
+  search?: string;
+  is_active?: boolean;
+}
+
 /** POST /partners returns a paginated envelope, not a bare array. */
 export interface PaginatedPartners {
   total_count: number;

@@ -22,10 +22,22 @@ describe("partnersApi", () => {
     jest.clearAllMocks();
   });
 
-  it("lists via POST filter body", async () => {
-    mocked.post.mockResolvedValue([]);
+  it("lists via POST filter body with default empty filter and optional params", async () => {
+    mocked.post.mockResolvedValue({
+      total_count: 0,
+      limit: 100,
+      offset: 0,
+      partners_data: [],
+    });
     await partnersApi.list();
     expect(mocked.post).toHaveBeenCalledWith(expect.stringContaining("/partners"), {});
+
+    await partnersApi.list({ offset: 0, limit: 20, is_active: true });
+    expect(mocked.post).toHaveBeenLastCalledWith(expect.stringContaining("/partners"), {
+      offset: 0,
+      limit: 20,
+      is_active: true,
+    });
   });
 
   it("builds detail/update/delete/toggle URLs from id", async () => {

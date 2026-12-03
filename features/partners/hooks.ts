@@ -7,6 +7,7 @@ import type {
   CreatePartnerInput,
   PaginatedPartners,
   Partner,
+  PartnerListParams,
   UpdatePartnerInput,
 } from "@/types/partner";
 
@@ -33,24 +34,42 @@ interface MutationState {
 
 const idleMutation: MutationState = { isSaving: false, error: null };
 
-export function usePartners() {
+export function usePartners(params?: PartnerListParams) {
   const [state, setState] = useState<AsyncState<PaginatedPartners>>(
-    idle({ total_count: 0, limit: 100, offset: 0, partners_data: [] }),
+    idle({
+      total_count: 0,
+      limit: params?.limit ?? 100,
+      offset: params?.offset ?? 0,
+      partners_data: [],
+    }),
   );
+  const key = `${params?.offset ?? ""}|${params?.limit ?? ""}|${params?.search ?? ""}|${params?.is_active ?? ""}`;
 
   const refresh = useCallback(async () => {
     setState((s) => ({ ...s, isLoading: true, error: null }));
     try {
-      const data = await partnersApi.list();
+      const hasParams =
+        params !== undefined &&
+        (params.offset !== undefined ||
+          params.limit !== undefined ||
+          params.search !== undefined ||
+          params.is_active !== undefined);
+      const data = await partnersApi.list(hasParams ? params : undefined);
       setState({ data, isLoading: false, error: null });
     } catch (error) {
       setState({
-        data: { total_count: 0, limit: 100, offset: 0, partners_data: [] },
+        data: {
+          total_count: 0,
+          limit: params?.limit ?? 100,
+          offset: params?.offset ?? 0,
+          partners_data: [],
+        },
         isLoading: false,
         error: toMessage(error),
       });
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` encodes the filter fields stably
+  }, [key]);
 
   useEffect(() => {
     void refresh();
@@ -67,8 +86,25 @@ export function usePartners() {
 export function usePartner(id: string | null) {
   const [state, setState] = useState<AsyncState<Partner>>(idle());
 
+  const refresh = useCallback(async () => {
+    if (!id) {
+      setState(idle());
+      return;
+    }
+    setState((s) => ({ ...s, isLoading: true, error: null }));
+    try {
+      const data = await partnersApi.getById(id);
+      setState({ data, isLoading: false, error: null });
+    } catch (error) {
+      setState({ data: null, isLoading: false, error: toMessage(error) });
+    }
+  }, [id]);
+
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setState(idle());
+      return;
+    }
     let cancelled = false;
     setState((s) => ({ ...s, isLoading: true, error: null }));
     partnersApi
@@ -84,7 +120,7 @@ export function usePartner(id: string | null) {
     };
   }, [id]);
 
-  return state;
+  return { ...state, refresh };
 }
 
 export function useCreatePartner() {
