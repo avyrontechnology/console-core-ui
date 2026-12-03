@@ -37,6 +37,7 @@ describe("PartnerMetaPage", () => {
       data: null,
       isLoading: false,
       error: null,
+      refresh: jest.fn(),
     });
     (useSavePartnerMeta as jest.Mock).mockReturnValue({
       save: jest.fn(),
@@ -47,9 +48,43 @@ describe("PartnerMetaPage", () => {
     expect(screen.getByText("Select a partner to view or edit business meta.")).toBeInTheDocument();
   });
 
+  it("renders loading and error states", async () => {
+    const u = userEvent.setup({ delay: null });
+    (usePartners as jest.Mock).mockReturnValue({
+      partners: [{ id: "p1", name: "Acme" }],
+      totalCount: 1,
+    });
+    (usePartnerMeta as jest.Mock).mockReturnValue({
+      data: null,
+      isLoading: true,
+      error: null,
+      refresh: jest.fn(),
+    });
+    (useSavePartnerMeta as jest.Mock).mockReturnValue({
+      save: jest.fn(),
+      isSaving: false,
+      error: null,
+    });
+    const { unmount } = render(<PartnerMetaPage />);
+    await u.selectOptions(screen.getByLabelText(/partner/i), "p1");
+    expect(screen.getByRole("status", { name: /loading partner meta/i })).toBeInTheDocument();
+    unmount();
+
+    (usePartnerMeta as jest.Mock).mockReturnValue({
+      data: null,
+      isLoading: false,
+      error: "Metadata unavailable",
+      refresh: jest.fn(),
+    });
+    render(<PartnerMetaPage />);
+    await u.selectOptions(screen.getByLabelText(/partner/i), "p1");
+    expect(screen.getByText("Metadata unavailable")).toBeInTheDocument();
+  });
+
   it("shows meta and saves edits", async () => {
-    const u = userEvent.setup();
+    const u = userEvent.setup({ delay: null });
     const save = jest.fn().mockResolvedValue({ ...meta });
+    const refresh = jest.fn().mockResolvedValue(undefined);
     (usePartners as jest.Mock).mockReturnValue({
       partners: [{ id: "p1", name: "Acme" }],
       totalCount: 1,
@@ -58,6 +93,7 @@ describe("PartnerMetaPage", () => {
       data: meta,
       isLoading: false,
       error: null,
+      refresh,
     });
     (useSavePartnerMeta as jest.Mock).mockReturnValue({
       save,
@@ -73,5 +109,6 @@ describe("PartnerMetaPage", () => {
       expect.objectContaining({ type_of_business: "Retail" }),
       true,
     );
+    expect(refresh).toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ describe("partner-meta components", () => {
       />,
     );
     expect(screen.getByText("Retail")).toBeInTheDocument();
+    expect(screen.getByText("Talko Enabled")).toBeInTheDocument();
   });
 
   it("renders empty meta", () => {
@@ -27,12 +28,21 @@ describe("partner-meta components", () => {
     expect(screen.getByText(/No meta yet/)).toBeInTheDocument();
   });
 
-  it("submits meta form", async () => {
-    const u = userEvent.setup();
+  it("submits meta form with Talko switch toggle", async () => {
+    const u = userEvent.setup({ delay: null });
     const onSubmit = jest.fn().mockResolvedValue(undefined);
     render(<PartnerMetaForm onSubmit={onSubmit} isSaving={false} serverError={null} />);
-    await u.type(screen.getByLabelText("Type of business"), "Retail");
+    await u.type(screen.getByLabelText(/type of business/i), "Retail");
+    await u.click(screen.getByRole("switch", { name: /talko enabled/i }));
     await u.click(screen.getByRole("button", { name: /save meta/i }));
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ type_of_business: "Retail" }));
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ type_of_business: "Retail", is_talko_enabled: true }),
+    );
+  });
+
+  it("renders server error alert and disabled saving state", () => {
+    render(<PartnerMetaForm onSubmit={jest.fn()} isSaving serverError="Save conflict" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Save conflict");
+    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
   });
 });

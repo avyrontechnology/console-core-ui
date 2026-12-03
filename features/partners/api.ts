@@ -1,16 +1,17 @@
 import { consoleApi } from "@/lib/console";
 import { ENDPOINTS } from "@/lib/endpoints";
 import type {
-  PaginatedPartners,
   CreatePartnerInput,
+  PaginatedPartners,
   Partner,
+  PartnerListParams,
   UpdatePartnerInput,
 } from "@/types/partner";
 
 /** All partner HTTP calls, in one place. List is POST (filter body). */
 export const partnersApi = {
-  list(): Promise<PaginatedPartners> {
-    return consoleApi.post<PaginatedPartners>(ENDPOINTS.PARTNERS(), {});
+  list(params: PartnerListParams = {}): Promise<PaginatedPartners> {
+    return consoleApi.post<PaginatedPartners>(ENDPOINTS.PARTNERS(), params);
   },
 
   getById(id: string): Promise<Partner> {
