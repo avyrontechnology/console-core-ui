@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-07T17:35:19.145Z",
+  "featureSlug": "roles-revamp",
+  "allPassed": true,
+  "stages": {
+    "specHarness": {
+      "valid": true,
+      "issues": [],
+      "specPath": "/home/rishu/personal/avyron/console-core-ui/specs/active/roles-revamp/spec.md"
+    },
+    "shadcnHarness": {
+      "compliant": true,
+      "totalFilesScanned": 7,
+      "issues": []
+    },
+    "archHarness": {
+      "compliant": true,
+      "totalFilesScanned": 272,
+      "issues": []
+    },
+    "testHarness": {
+      "allPassed": true,
+      "results": [
+        {
+          "name": "TypeScript Check",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "ESLint",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "Jest Tests & Coverage",
+          "passed": true,
+          "output": null
+        }
+      ]
+    }
+  }
+}

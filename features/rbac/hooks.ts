@@ -57,8 +57,25 @@ export function useRoles() {
 export function useRole(id: string | null) {
   const [state, setState] = useState<AsyncState<Role>>(idle());
 
+  const refresh = useCallback(async () => {
+    if (!id) {
+      setState(idle());
+      return;
+    }
+    setState((s) => ({ ...s, isLoading: true, error: null }));
+    try {
+      const data = await rbacApi.roleById(id);
+      setState({ data, isLoading: false, error: null });
+    } catch (error) {
+      setState({ data: null, isLoading: false, error: toMessage(error) });
+    }
+  }, [id]);
+
   useEffect(() => {
-    if (!id) return;
+    if (!id) {
+      setState(idle());
+      return;
+    }
     let cancelled = false;
     setState((s) => ({ ...s, isLoading: true, error: null }));
     rbacApi
@@ -74,28 +91,27 @@ export function useRole(id: string | null) {
     };
   }, [id]);
 
-  return state;
+  return { ...state, refresh };
 }
 
 export function usePermissionList() {
   const [state, setState] = useState<AsyncState<Permission[]>>(idle([]));
 
-  useEffect(() => {
-    let cancelled = false;
-    rbacApi
-      .permissions()
-      .then((data) => {
-        if (!cancelled) setState({ data, isLoading: false, error: null });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setState({ data: [], isLoading: false, error: toMessage(error) });
-      });
-    return () => {
-      cancelled = true;
-    };
+  const refresh = useCallback(async () => {
+    setState((s) => ({ ...s, isLoading: true, error: null }));
+    try {
+      const data = await rbacApi.permissions();
+      setState({ data, isLoading: false, error: null });
+    } catch (error) {
+      setState({ data: [], isLoading: false, error: toMessage(error) });
+    }
   }, []);
 
-  return state;
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return { ...state, refresh };
 }
 
 export function usePermissionMatrix() {
