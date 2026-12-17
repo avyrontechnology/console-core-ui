@@ -47,7 +47,7 @@ describe("api-keys hooks", () => {
     await act(async () => {
       await updater.result.current.update({ scopes: [] });
     });
-    expect(mocked.update).toHaveBeenCalledWith({ scopes: [] });
+    expect(mocked.update).toHaveBeenCalledWith({ scopes: [] }, undefined);
 
     const killer = renderHook(() => useInactivateKey());
     await act(async () => {

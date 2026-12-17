@@ -131,9 +131,18 @@ export const ENDPOINTS = {
   PARTNER_META_GET: (partnerId: string) => url(`/partner_meta_data/partner/${partnerId}`),
   PARTNER_META_CREATE: (partnerId: string) => url(`/partner_meta_data/${partnerId}`),
   PARTNER_META_UPDATE: (partnerId: string) => url(`/partner_meta_data/${partnerId}`),
-  API_KEY_GET: () => url("/get_api_key"),
-  API_KEY_ROTATE: () => url("/generate_api_key"),
-  API_KEY_UPDATE: () => url("/api_key"),
+  API_KEY_GET: (partnerId?: string) =>
+    url(partnerId ? `/get_api_key?partner_id=${encodeURIComponent(partnerId)}` : "/get_api_key"),
+  API_KEY_ROTATE: (partnerId?: string) =>
+    url(
+      partnerId
+        ? `/generate_api_key?partner_id=${encodeURIComponent(partnerId)}`
+        : "/generate_api_key",
+    ),
+  API_KEY_UPDATE: (partnerId?: string) =>
+    url(partnerId ? `/api_key?partner_id=${encodeURIComponent(partnerId)}` : "/api_key"),
+  // Backend always inactivates the caller's own partner's key -- it has no
+  // partner_id override, unlike get/rotate/update.
   API_KEY_INACTIVATE: () => url("/inactivate_api_key"),
   AUDIT_LOGS: (params?: {
     resource?: string;

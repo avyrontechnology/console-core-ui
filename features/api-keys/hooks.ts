@@ -28,18 +28,18 @@ interface MutationState {
 
 const idleMutation: MutationState = { isSaving: false, error: null };
 
-export function useApiKey() {
+export function useApiKey(partnerId?: string) {
   const [state, setState] = useState<AsyncState<ApiKey>>(idle());
 
   const refresh = useCallback(async () => {
     setState((s) => ({ ...s, isLoading: true, error: null }));
     try {
-      const data = await apiKeysApi.current();
+      const data = await apiKeysApi.current(partnerId);
       setState({ data, isLoading: false, error: null });
     } catch (error) {
       setState({ data: null, isLoading: false, error: toMessage(error) });
     }
-  }, []);
+  }, [partnerId]);
 
   useEffect(() => {
     void refresh();
@@ -48,38 +48,44 @@ export function useApiKey() {
   return { ...state, refresh };
 }
 
-export function useRotateKey() {
+export function useRotateKey(partnerId?: string) {
   const [state, setState] = useState<MutationState>(idleMutation);
 
-  const rotate = useCallback(async (input?: RotateKeyInput): Promise<ApiKey> => {
-    setState({ isSaving: true, error: null });
-    try {
-      const key = await apiKeysApi.rotate(input);
-      setState({ isSaving: false, error: null });
-      return key;
-    } catch (error) {
-      setState({ isSaving: false, error: toMessage(error) });
-      throw error;
-    }
-  }, []);
+  const rotate = useCallback(
+    async (input?: RotateKeyInput): Promise<ApiKey> => {
+      setState({ isSaving: true, error: null });
+      try {
+        const key = await apiKeysApi.rotate(input, partnerId);
+        setState({ isSaving: false, error: null });
+        return key;
+      } catch (error) {
+        setState({ isSaving: false, error: toMessage(error) });
+        throw error;
+      }
+    },
+    [partnerId],
+  );
 
   return { ...state, rotate };
 }
 
-export function useUpdateKey() {
+export function useUpdateKey(partnerId?: string) {
   const [state, setState] = useState<MutationState>(idleMutation);
 
-  const update = useCallback(async (input: UpdateKeyInput): Promise<ApiKey> => {
-    setState({ isSaving: true, error: null });
-    try {
-      const key = await apiKeysApi.update(input);
-      setState({ isSaving: false, error: null });
-      return key;
-    } catch (error) {
-      setState({ isSaving: false, error: toMessage(error) });
-      throw error;
-    }
-  }, []);
+  const update = useCallback(
+    async (input: UpdateKeyInput): Promise<ApiKey> => {
+      setState({ isSaving: true, error: null });
+      try {
+        const key = await apiKeysApi.update(input, partnerId);
+        setState({ isSaving: false, error: null });
+        return key;
+      } catch (error) {
+        setState({ isSaving: false, error: toMessage(error) });
+        throw error;
+      }
+    },
+    [partnerId],
+  );
 
   return { ...state, update };
 }

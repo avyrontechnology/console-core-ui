@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ConfirmDialog } from "@/components/ui/Modal";
 import { useApiKey, useInactivateKey, useRotateKey, useUpdateKey } from "@/features/api-keys/hooks";
+import { usePartners } from "@/features/partners/hooks";
 
 function maskKey(key: string): string {
   if (key.length <= 8) return "••••";
@@ -12,17 +15,54 @@ function maskKey(key: string): string {
 }
 
 function ApiKeyContent() {
-  const { data: key, isLoading, error, refresh } = useApiKey();
-  const { rotate, isSaving: isRotating, error: rotateError } = useRotateKey();
-  const { update, isSaving: isUpdating } = useUpdateKey();
+  const { data: session } = useSession();
+  const ownPartnerId = session?.partnerInfo?.partner_id ?? null;
+  const { partners } = usePartners();
+  const [partnerId, setPartnerId] = useState("");
+  useEffect(() => {
+    if (!partnerId && partners.length > 0) setPartnerId(partners[0].id);
+  }, [partners, partnerId]);
+
+  const { data: key, isLoading, error, refresh } = useApiKey(partnerId || undefined);
+  const { rotate, isSaving: isRotating, error: rotateError } = useRotateKey(partnerId || undefined);
+  const { update, isSaving: isUpdating } = useUpdateKey(partnerId || undefined);
   const { inactivate, isSaving: isDeactivating } = useInactivateKey();
   const [revealed, setRevealed] = useState(false);
   const [confirmRotate, setConfirmRotate] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const [scopesText, setScopesText] = useState<string | null>(null);
 
+  const partnerSelector = (
+    <div className="flex items-center gap-2 text-sm">
+      <label htmlFor="api-key-partner" className="font-medium text-slate-700">
+        Partner
+      </label>
+      <NativeSelect
+        id="api-key-partner"
+        value={partnerId}
+        onChange={(e) => {
+          setPartnerId(e.target.value);
+          setRevealed(false);
+        }}
+      >
+        {partners.map((partner) => (
+          <NativeSelectOption key={partner.id} value={partner.id}>
+            {partner.name}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+
   if (isLoading) return <p>Loading…</p>;
-  if (error || !key) return <p className="text-sm text-critical">{error ?? "No API key found"}</p>;
+  if (error || !key) {
+    return (
+      <div className="max-w-2xl space-y-4">
+        {partnerSelector}
+        <p className="text-sm text-critical">{error ?? "No API key found"}</p>
+      </div>
+    );
+  }
 
   const doRotate = async () => {
     await rotate();
@@ -49,6 +89,7 @@ function ApiKeyContent() {
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-xl font-semibold">API key</h1>
+      {partnerSelector}
       <div className="rounded border p-4">
         <div className="flex items-center justify-between gap-4">
           <code className="font-mono text-sm">{revealed ? key.key : maskKey(key.key)}</code>
@@ -109,12 +150,23 @@ function ApiKeyContent() {
         <button
           type="button"
           onClick={() => setConfirmDeactivate(true)}
-          disabled={!key.is_active}
+          disabled={!key.is_active || (ownPartnerId !== null && partnerId !== ownPartnerId)}
+          title={
+            ownPartnerId !== null && partnerId !== ownPartnerId
+              ? "Deactivate always acts on your own partner's key, not the one selected above"
+              : undefined
+          }
           className="rounded border border-red-600 px-4 py-2 text-critical disabled:opacity-50"
         >
           Deactivate
         </button>
       </div>
+      {ownPartnerId !== null && partnerId !== ownPartnerId && (
+        <p className="text-xs text-slate-500">
+          Deactivate is disabled for this partner: the backend only ever deactivates your own
+          partner&apos;s key, regardless of which partner is selected above.
+        </p>
+      )}
       {confirmRotate && (
         <ConfirmDialog
           title="Rotate API key"

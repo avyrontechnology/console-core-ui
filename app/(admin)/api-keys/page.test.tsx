@@ -3,12 +3,24 @@ import userEvent from "@testing-library/user-event";
 
 import ApiKeysPage from "@/app/(admin)/api-keys/page";
 import { useApiKey, useInactivateKey, useRotateKey, useUpdateKey } from "@/features/api-keys/hooks";
+import { usePartners } from "@/features/partners/hooks";
 
 jest.mock("@/features/api-keys/hooks", () => ({
   useApiKey: jest.fn(),
   useInactivateKey: jest.fn(),
   useRotateKey: jest.fn(),
   useUpdateKey: jest.fn(),
+}));
+
+jest.mock("@/features/partners/hooks", () => ({
+  usePartners: jest.fn(),
+}));
+
+jest.mock("next-auth/react", () => ({
+  useSession: () => ({
+    data: { partnerInfo: { partner_id: "p1", partner_name: "Acme" } },
+    status: "authenticated",
+  }),
 }));
 
 jest.mock("@/components/ProtectedRoute", () => ({
@@ -47,6 +59,11 @@ describe("ApiKeysPage", () => {
     (useInactivateKey as jest.Mock).mockReturnValue({
       inactivate: jest.fn(),
       isSaving: false,
+      error: null,
+    });
+    (usePartners as jest.Mock).mockReturnValue({
+      partners: [{ id: "p1", name: "Acme" }],
+      isLoading: false,
       error: null,
     });
   });
@@ -101,5 +118,21 @@ describe("ApiKeysPage", () => {
     expect(update).toHaveBeenCalledWith({
       scopes: ["console:get_all_users"],
     });
+  });
+
+  it("disables Deactivate when a non-own partner is selected", async () => {
+    const u = userEvent.setup();
+    (usePartners as jest.Mock).mockReturnValue({
+      partners: [
+        { id: "p1", name: "Acme" },
+        { id: "p2", name: "Globex" },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<ApiKeysPage />);
+    expect(screen.getByRole("button", { name: /deactivate/i })).toBeEnabled();
+    await u.selectOptions(screen.getByLabelText("Partner"), "p2");
+    expect(screen.getByRole("button", { name: /deactivate/i })).toBeDisabled();
   });
 });
