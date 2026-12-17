@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { usePartners } from "@/features/partners/hooks";
 import { createUserSchema, type CreateUserForm } from "@/features/users/schema";
 import type { Role } from "@/types/user";
 
@@ -35,6 +36,7 @@ export function UserForm({
   cancelHref?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const { partners } = usePartners();
 
   const {
     register,
@@ -146,16 +148,22 @@ export function UserForm({
 
         <Field data-invalid={Boolean(errors.partner_id)}>
           <FieldLabel htmlFor="partner_id" className="text-xs font-medium text-slate-700">
-            Partner ID
+            Partner
           </FieldLabel>
-          <Input
+          <NativeSelect
             id="partner_id"
-            placeholder="00000000-0000-0000-0000-000000000000"
             disabled={isSaving}
             aria-invalid={Boolean(errors.partner_id)}
-            className={`${INPUT_CLASS} font-mono`}
+            className="w-full [&_[data-slot=native-select]]:h-9 [&_[data-slot=native-select]]:border-stone-200 [&_[data-slot=native-select]]:bg-stone-50/60 [&_[data-slot=native-select]]:px-3 [&_[data-slot=native-select]]:text-xs [&_[data-slot=native-select]]:focus:border-brand-500 [&_[data-slot=native-select]]:focus:bg-white"
             {...register("partner_id")}
-          />
+          >
+            <NativeSelectOption value="">Select a partner</NativeSelectOption>
+            {partners.map((partner) => (
+              <NativeSelectOption key={partner.id} value={partner.id}>
+                {partner.name}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
           {errors.partner_id?.message && <FieldError>{errors.partner_id.message}</FieldError>}
         </Field>
 

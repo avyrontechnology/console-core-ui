@@ -10,6 +10,7 @@ import {
   useUpdateUser,
   useUser,
 } from "@/features/users/hooks";
+import { usePartners } from "@/features/partners/hooks";
 
 jest.mock("@/features/users/hooks", () => ({
   useCreateUser: jest.fn(),
@@ -17,6 +18,10 @@ jest.mock("@/features/users/hooks", () => ({
   useUpdateUser: jest.fn(),
   useRoles: jest.fn(),
   useUser: jest.fn(),
+}));
+
+jest.mock("@/features/partners/hooks", () => ({
+  usePartners: jest.fn(() => ({ partners: [], isLoading: false, error: null })),
 }));
 
 jest.mock("@/components/ProtectedRoute", () => ({
@@ -251,13 +256,21 @@ describe("new user flow", () => {
         },
       ],
     });
+    (usePartners as jest.Mock).mockReturnValue({
+      partners: [{ id: "11111111-1111-1111-1111-111111111111", name: "Acme" }],
+      isLoading: false,
+      error: null,
+    });
     render(<NewUserPage />);
     await u.type(screen.getByLabelText(/name/i), "Alice");
     await u.type(screen.getByLabelText(/email/i), "a@x.com");
     await u.type(screen.getByLabelText(/phone number/i), "+911234567890");
     await u.type(screen.getByLabelText(/^password/i), "secret123");
     await u.selectOptions(screen.getByLabelText(/role/i), "22222222-2222-2222-2222-222222222222");
-    await u.type(screen.getByLabelText(/partner id/i), "11111111-1111-1111-1111-111111111111");
+    await u.selectOptions(
+      screen.getByLabelText(/partner/i),
+      "11111111-1111-1111-1111-111111111111",
+    );
     await u.click(screen.getByRole("button", { name: /create user/i }));
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ email: "a@x.com" }));
   });

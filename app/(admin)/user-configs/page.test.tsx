@@ -1,11 +1,21 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import UserConfigsPage from "@/app/(admin)/user-configs/page";
 import { useUserConfigs } from "@/features/user-configs/hooks";
+import { usePartnerUsers } from "@/features/users/hooks";
+import { usePartners } from "@/features/partners/hooks";
 
 jest.mock("@/features/user-configs/hooks", () => ({
   useUserConfigs: jest.fn(),
+}));
+
+jest.mock("@/features/users/hooks", () => ({
+  usePartnerUsers: jest.fn(),
+}));
+
+jest.mock("@/features/partners/hooks", () => ({
+  usePartners: jest.fn(),
 }));
 
 jest.mock("@/components/ProtectedRoute", () => ({
@@ -13,10 +23,12 @@ jest.mock("@/components/ProtectedRoute", () => ({
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-const mocked = useUserConfigs as unknown as jest.Mock;
+const mockedUseUserConfigs = useUserConfigs as unknown as jest.Mock;
+const mockedUsePartnerUsers = usePartnerUsers as unknown as jest.Mock;
+const mockedUsePartners = usePartners as unknown as jest.Mock;
 
 function stub(overrides?: { save?: jest.Mock }) {
-  mocked.mockReturnValue({
+  mockedUseUserConfigs.mockReturnValue({
     data: [{ key: "is_talko_enabled", value: true }],
     flags: { is_talko_enabled: true },
     isLoading: false,
@@ -34,6 +46,25 @@ describe("UserConfigsPage", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     stub();
+    mockedUsePartners.mockReturnValue({
+      partners: [{ id: P, name: "Acme" }],
+      isLoading: false,
+      error: null,
+    });
+    mockedUsePartnerUsers.mockReturnValue({
+      users: [
+        {
+          id: U,
+          name: "Bob",
+          email: "bob@x.com",
+          phone_number: "",
+          role: "Viewer",
+          role_hierarchy: 5,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
   });
 
   it("renders loaded configs", () => {
@@ -47,8 +78,8 @@ describe("UserConfigsPage", () => {
     const save = jest.fn().mockResolvedValue([]);
     stub({ save });
     render(<UserConfigsPage />);
-    await u.type(screen.getByLabelText("Partner ID"), P);
-    await u.type(screen.getByLabelText("Target user IDs"), U);
+    await u.selectOptions(screen.getByLabelText("Partner"), P);
+    await u.click(screen.getByLabelText(/bob@x.com/));
     await u.click(screen.getByLabelText("Is Talko Enabled"));
     await waitFor(() => expect(save).toHaveBeenCalledWith(P, [U], { is_talko_enabled: false }));
   });
@@ -63,7 +94,7 @@ describe("UserConfigsPage", () => {
   });
 
   it("renders error state", () => {
-    mocked.mockReturnValue({
+    mockedUseUserConfigs.mockReturnValue({
       data: null,
       flags: {},
       isLoading: true,
@@ -77,11 +108,46 @@ describe("UserConfigsPage", () => {
     expect(screen.getByText("boom")).toBeInTheDocument();
   });
 
-  it("reloads with an explicit user id", async () => {
+  it("reloads with an explicit user selection", async () => {
     const u = userEvent.setup();
     render(<UserConfigsPage />);
-    await u.type(screen.getByLabelText("User ID"), U);
-    await u.click(screen.getByRole("button", { name: "Load" }));
-    await waitFor(() => expect(mocked).toHaveBeenLastCalledWith(U));
+    await u.selectOptions(screen.getByLabelText("Partner"), P);
+    await u.selectOptions(screen.getByLabelText("View config for"), U);
+    await waitFor(() => expect(mockedUseUserConfigs).toHaveBeenLastCalledWith(U));
+  });
+
+  it("filters the target-user list by search", async () => {
+    const u = userEvent.setup();
+    mockedUsePartnerUsers.mockReturnValue({
+      users: [
+        {
+          id: U,
+          name: "Bob",
+          email: "bob@x.com",
+          phone_number: "",
+          role: "Viewer",
+          role_hierarchy: 5,
+        },
+        {
+          id: "33333333-3333-3333-3333-333333333333",
+          name: "Cara",
+          email: "cara@x.com",
+          phone_number: "",
+          role: "Viewer",
+          role_hierarchy: 5,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<UserConfigsPage />);
+    await u.selectOptions(screen.getByLabelText("Partner"), P);
+    const list = screen.getByRole("list", { name: "Target users" });
+    expect(within(list).getByText(/bob@x.com/)).toBeInTheDocument();
+    expect(within(list).getByText(/cara@x.com/)).toBeInTheDocument();
+
+    await u.type(screen.getByLabelText("Apply to users"), "cara");
+    expect(within(list).queryByText(/bob@x.com/)).not.toBeInTheDocument();
+    expect(within(list).getByText(/cara@x.com/)).toBeInTheDocument();
   });
 });

@@ -10,6 +10,17 @@ jest.mock("next/link", () => ({
   ),
 }));
 
+jest.mock("@/features/partners/hooks", () => ({
+  usePartners: jest.fn(() => ({
+    partners: [
+      { id: "11111111-1111-1111-1111-111111111111", name: "Acme" },
+      { id: "99999999-9999-9999-9999-999999999999", name: "Globex" },
+    ],
+    isLoading: false,
+    error: null,
+  })),
+}));
+
 describe("UserForm", () => {
   const roles = [
     {
