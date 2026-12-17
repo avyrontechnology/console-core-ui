@@ -23,7 +23,7 @@ function ApiKeyContent() {
     if (!partnerId && partners.length > 0) setPartnerId(partners[0].id);
   }, [partners, partnerId]);
 
-  const { data: key, isLoading, error, refresh } = useApiKey(partnerId || undefined);
+  const { data: key, isLoading, error, notFound, refresh } = useApiKey(partnerId || undefined);
   const { rotate, isSaving: isRotating, error: rotateError } = useRotateKey(partnerId || undefined);
   const { update, isSaving: isUpdating } = useUpdateKey(partnerId || undefined);
   const { inactivate, isSaving: isDeactivating } = useInactivateKey();
@@ -55,6 +55,33 @@ function ApiKeyContent() {
   );
 
   if (isLoading) return <p>Loading…</p>;
+
+  if (notFound) {
+    const generate = async () => {
+      await rotate();
+      setRevealed(true);
+      await refresh();
+    };
+    return (
+      <div className="max-w-2xl space-y-4">
+        <h1 className="text-xl font-semibold">API key</h1>
+        {partnerSelector}
+        <div className="rounded border border-dashed p-6 text-center">
+          <p className="text-sm text-slate-600">This partner doesn&apos;t have an API key yet.</p>
+          {rotateError && <p className="mt-2 text-sm text-critical">{rotateError}</p>}
+          <button
+            type="button"
+            onClick={() => void generate()}
+            disabled={isRotating}
+            className="mt-4 rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+          >
+            {isRotating ? "Generating…" : "Generate API key"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (error || !key) {
     return (
       <div className="max-w-2xl space-y-4">

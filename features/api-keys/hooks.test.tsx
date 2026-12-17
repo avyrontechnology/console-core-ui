@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { apiKeysApi } from "@/features/api-keys/api";
 import { useApiKey, useInactivateKey, useRotateKey, useUpdateKey } from "@/features/api-keys/hooks";
+import { ApiError } from "@/lib/api-client";
 
 jest.mock("@/features/api-keys/api", () => ({
   apiKeysApi: {
@@ -61,5 +62,14 @@ describe("api-keys hooks", () => {
     const { result } = renderHook(() => useApiKey());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.error).toBe("down");
+    expect(result.current.notFound).toBe(false);
+  });
+
+  it("flags a 404 as notFound instead of a generic error", async () => {
+    mocked.current.mockRejectedValue(new ApiError("not found", 404));
+    const { result } = renderHook(() => useApiKey());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.notFound).toBe(true);
+    expect(result.current.error).toBeNull();
   });
 });

@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { apiKeysApi } from "./api";
+import { ApiError } from "@/lib/api-client";
 import type { ApiKey, RotateKeyInput, UpdateKeyInput } from "@/types/api-key";
 
 interface AsyncState<T> {
   data: T | null;
   isLoading: boolean;
   error: string | null;
+  notFound: boolean;
 }
 
 const idle = <T>(data: T | null = null): AsyncState<T> => ({
   data,
   isLoading: false,
   error: null,
+  notFound: false,
 });
 
 function toMessage(error: unknown): string {
@@ -32,12 +35,18 @@ export function useApiKey(partnerId?: string) {
   const [state, setState] = useState<AsyncState<ApiKey>>(idle());
 
   const refresh = useCallback(async () => {
-    setState((s) => ({ ...s, isLoading: true, error: null }));
+    setState((s) => ({ ...s, isLoading: true, error: null, notFound: false }));
     try {
       const data = await apiKeysApi.current(partnerId);
-      setState({ data, isLoading: false, error: null });
+      setState({ data, isLoading: false, error: null, notFound: false });
     } catch (error) {
-      setState({ data: null, isLoading: false, error: toMessage(error) });
+      const notFound = error instanceof ApiError && error.status === 404;
+      setState({
+        data: null,
+        isLoading: false,
+        error: notFound ? null : toMessage(error),
+        notFound,
+      });
     }
   }, [partnerId]);
 

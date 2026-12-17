@@ -44,6 +44,7 @@ describe("ApiKeysPage", () => {
       data: key,
       isLoading: false,
       error: null,
+      notFound: false,
       refresh: jest.fn(),
     });
     (useRotateKey as jest.Mock).mockReturnValue({
@@ -134,5 +135,28 @@ describe("ApiKeysPage", () => {
     expect(screen.getByRole("button", { name: /deactivate/i })).toBeEnabled();
     await u.selectOptions(screen.getByLabelText("Partner"), "p2");
     expect(screen.getByRole("button", { name: /deactivate/i })).toBeDisabled();
+  });
+
+  it("shows a create prompt and generates a key when the partner has none", async () => {
+    const u = userEvent.setup();
+    const refresh = jest.fn();
+    (useApiKey as jest.Mock).mockReturnValue({
+      data: null,
+      isLoading: false,
+      error: null,
+      notFound: true,
+      refresh,
+    });
+    const rotate = jest.fn().mockResolvedValue(key);
+    (useRotateKey as jest.Mock).mockReturnValue({
+      rotate,
+      isSaving: false,
+      error: null,
+    });
+    render(<ApiKeysPage />);
+    expect(screen.getByText(/doesn't have an api key yet/i)).toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: /generate api key/i }));
+    expect(rotate).toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalled();
   });
 });
