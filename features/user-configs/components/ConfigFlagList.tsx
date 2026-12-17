@@ -13,10 +13,12 @@ export function ConfigFlagList({
   flags,
   onToggle,
   isSaving,
+  disabled = false,
 }: {
   flags: Partial<UserConfigFlags>;
   onToggle: (key: keyof UserConfigFlags, value: boolean) => void;
   isSaving: boolean;
+  disabled?: boolean;
 }) {
   return (
     <ul className="divide-y rounded border">
@@ -29,7 +31,7 @@ export function ConfigFlagList({
             id={`flag-${key}`}
             type="checkbox"
             checked={Boolean(flags[key])}
-            disabled={isSaving}
+            disabled={isSaving || disabled}
             onChange={(e) => onToggle(key, e.target.checked)}
           />
         </li>

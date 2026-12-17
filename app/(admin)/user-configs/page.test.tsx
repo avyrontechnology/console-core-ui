@@ -93,6 +93,18 @@ describe("UserConfigsPage", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
+  it("saves for the user being viewed without a separate checklist selection", async () => {
+    const u = userEvent.setup();
+    const save = jest.fn().mockResolvedValue([]);
+    stub({ save });
+    render(<UserConfigsPage />);
+    await u.selectOptions(screen.getByLabelText("Partner"), P);
+    await u.selectOptions(screen.getByLabelText("View config for"), U);
+    expect(screen.getByLabelText(/bob@x.com/)).toBeChecked();
+    await u.click(screen.getByLabelText("Is Talko Enabled"));
+    await waitFor(() => expect(save).toHaveBeenCalledWith(P, [U], { is_talko_enabled: false }));
+  });
+
   it("renders error state", () => {
     mockedUseUserConfigs.mockReturnValue({
       data: null,

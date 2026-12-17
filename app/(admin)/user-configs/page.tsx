@@ -26,6 +26,15 @@ function UserConfigsContent() {
   const [search, setSearch] = useState("");
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
 
+  // Toggling a flag below always applies to whichever users are selected
+  // here. Default that to the user currently being viewed, so viewing
+  // someone's config and flipping a flag edits their config by default;
+  // other users can still be added (or the viewed user removed) via the
+  // checklist for a bulk apply.
+  useEffect(() => {
+    setSelectedUserIds(viewUserId ? [viewUserId] : []);
+  }, [viewUserId]);
+
   const { data, flags, isLoading, isSaving, error, save, refresh } = useUserConfigs(
     viewUserId || undefined,
   );
@@ -136,14 +145,21 @@ function UserConfigsContent() {
             </li>
           ))}
         </ul>
-        {selectedUserIds.length > 0 && (
+        {selectedUserIds.length > 0 ? (
           <p className="text-xs text-slate-500">{selectedUserIds.length} user(s) selected</p>
+        ) : (
+          partnerId && (
+            <p className="text-xs text-critical">
+              Select at least one user above — flag changes below only save for selected users.
+            </p>
+          )
         )}
       </div>
 
       <ConfigFlagList
         flags={flags}
         isSaving={isSaving}
+        disabled={selectedUserIds.length === 0}
         onToggle={(key, value) => void apply({ [key]: value })}
       />
     </div>
