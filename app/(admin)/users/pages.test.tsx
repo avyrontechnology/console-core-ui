@@ -200,6 +200,33 @@ describe("user detail flows", () => {
     );
   });
 
+  it("only sends a new password when the password field is revealed and filled", async () => {
+    const u = userEvent.setup({ delay: null });
+    const update = jest.fn().mockResolvedValue(user);
+    (useUpdateUser as jest.Mock).mockReturnValue({
+      update,
+      isSaving: false,
+      error: null,
+    });
+    (useDeleteUser as jest.Mock).mockReturnValue({
+      remove: jest.fn(),
+      isSaving: false,
+      error: null,
+    });
+    render(<UserDetailPage />);
+    await u.click(screen.getByRole("button", { name: /^save$/i }));
+    expect(update).toHaveBeenCalledWith(
+      "1",
+      expect.not.objectContaining({ password: expect.anything() }),
+    );
+
+    update.mockClear();
+    await u.click(screen.getByRole("button", { name: /change password/i }));
+    await u.type(screen.getByPlaceholderText("New password"), "N3w!Passw0rd");
+    await u.click(screen.getByRole("button", { name: /^save$/i }));
+    expect(update).toHaveBeenCalledWith("1", expect.objectContaining({ password: "N3w!Passw0rd" }));
+  });
+
   it("displays saveError alert", () => {
     (useUpdateUser as jest.Mock).mockReturnValue({
       update: jest.fn(),

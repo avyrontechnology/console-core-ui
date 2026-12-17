@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, Loader2, Mail, Phone, Save, Shield, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  KeyRound,
+  Loader2,
+  Mail,
+  Phone,
+  Save,
+  Shield,
+  Trash2,
+} from "lucide-react";
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -85,6 +95,8 @@ function UserDetailContent({ id }: { id: string }) {
   const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
   const [roleId, setRoleId] = useState<string | null>(null);
   const [isActive, setIsActive] = useState<boolean | null>(null);
+  const [showPasswordField, setShowPasswordField] = useState(false);
+  const [password, setPassword] = useState("");
 
   if (isLoading) return <UserDetailSkeleton />;
 
@@ -117,6 +129,7 @@ function UserDetailContent({ id }: { id: string }) {
       ...(phoneNumber !== null ? { phone_number: phoneNumber } : {}),
       ...(roleId !== null ? { role_id: roleId } : {}),
       ...(isActive !== null ? { is_active: isActive } : {}),
+      ...(showPasswordField && password ? { password } : {}),
     });
     router.push("/users");
   };
@@ -294,6 +307,43 @@ function UserDetailContent({ id }: { id: string }) {
                 disabled={isSaving}
                 onCheckedChange={(checked) => setIsActive(checked)}
               />
+            </div>
+
+            <div className="rounded-xl border border-stone-200/80 bg-stone-50/60 px-4 py-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs font-medium text-slate-900">Password</p>
+                  <p className="text-[11px] text-slate-500">
+                    Passwords are never stored or shown in plain text — you can only set a new one.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isSaving}
+                  onClick={() => {
+                    setShowPasswordField((v) => !v);
+                    setPassword("");
+                  }}
+                >
+                  <KeyRound className="size-3.5" />
+                  {showPasswordField ? "Cancel" : "Change password"}
+                </Button>
+              </div>
+              {showPasswordField && (
+                <Input
+                  id="new_password"
+                  name="new_password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="New password"
+                  value={password}
+                  disabled={isSaving}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="mt-3 h-9 border-stone-200 bg-white px-3 text-xs focus:border-brand-500"
+                />
+              )}
             </div>
 
             <div className="flex justify-end gap-2 border-t border-stone-200/70 pt-4">

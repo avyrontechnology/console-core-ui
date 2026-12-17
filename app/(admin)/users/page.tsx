@@ -36,7 +36,13 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { PartnerUserTable, UserTable } from "@/features/users/components/UserTable";
 import { usePartners } from "@/features/partners/hooks";
-import { useDeleteUser, usePartnerUsers, useRoles, useUpdateUser, useUsers } from "@/features/users/hooks";
+import {
+  useDeleteUser,
+  usePartnerUsers,
+  useRoles,
+  useUpdateUser,
+  useUsers,
+} from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
 import type { Role, User } from "@/types/user";
 
@@ -271,7 +277,10 @@ function UsersContent() {
           {isLoadingPartnerUsers && <p className="text-xs text-slate-500">Loading…</p>}
           {partnerUsersError && <p className="text-xs text-critical">{partnerUsersError}</p>}
           {!isLoadingPartnerUsers && !partnerUsersError && partnerId && (
-            <PartnerUserTable users={partnerUsers} />
+            <PartnerUserTable
+              users={partnerUsers}
+              onSelect={(user) => router.push(`/users/${user.id}`)}
+            />
           )}
         </CardContent>
       </Card>

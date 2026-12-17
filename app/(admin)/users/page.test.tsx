@@ -2,7 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import UsersPage from "@/app/(admin)/users/page";
-import { useDeleteUser, useRoles, useUpdateUser, useUsers } from "@/features/users/hooks";
+import {
+  useDeleteUser,
+  usePartnerUsers,
+  useRoles,
+  useUpdateUser,
+  useUsers,
+} from "@/features/users/hooks";
+import { usePartners } from "@/features/partners/hooks";
 
 jest.mock("@/features/users/hooks", () => ({
   useUsers: jest.fn(),
@@ -257,5 +264,39 @@ describe("UsersPage", () => {
     expect(screen.getByText(/this action cannot be undone/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^delete$/i }));
     expect(remove).toHaveBeenCalledWith("1");
+  });
+
+  it("navigates to a user from the cross-partner roster", async () => {
+    const user = userEvent.setup({ delay: null });
+    mockedUseUsers.mockReturnValue({
+      users: [],
+      totalCount: 0,
+      isLoading: false,
+      error: null,
+      refresh,
+    });
+    (usePartners as jest.Mock).mockReturnValue({
+      partners: [{ id: "p1", name: "Furious Bear" }],
+      isLoading: false,
+      error: null,
+    });
+    (usePartnerUsers as jest.Mock).mockReturnValue({
+      users: [
+        {
+          id: "7",
+          name: "Vikram",
+          email: "vikram@gmail.com",
+          phone_number: "",
+          role: "Super Admin",
+          role_hierarchy: 0,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<UsersPage />);
+
+    await user.click(screen.getByRole("button", { name: /view/i }));
+    expect(mockPush).toHaveBeenCalledWith("/users/7");
   });
 });

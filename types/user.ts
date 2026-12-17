@@ -49,7 +49,10 @@ export type UpdateUserInput = Partial<
     | "parent_id"
     | "is_active"
   >
->;
+> & {
+  /** Write-only: sets a new password. Never present on a User read back. */
+  password?: string;
+};
 
 export interface Role {
   id: string;
