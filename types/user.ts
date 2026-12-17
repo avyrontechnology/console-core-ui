@@ -67,3 +67,14 @@ export interface PaginatedUsers {
   offset: number;
   users_data: User[];
 }
+
+/** GET /get_users_by_partner row shape (backend's UserNewResponse) — a
+ * partner-scoped roster, distinct from the hierarchy-scoped User above. */
+export interface PartnerUser {
+  id: string;
+  name: string;
+  email: string;
+  phone_number: string;
+  role: string;
+  role_hierarchy: number;
+}

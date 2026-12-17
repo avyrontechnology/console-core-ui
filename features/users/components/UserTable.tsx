@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import type { Role, User } from "@/types/user";
+import type { PartnerUser, Role, User } from "@/types/user";
 
 function getInitials(name?: string | null, email?: string | null): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -265,4 +265,45 @@ export function UserTable({
       heightClassName={heightClassName}
     />
   );
+}
+
+export const partnerUserColumns: Column<PartnerUser>[] = [
+  { key: "name", header: "Name" },
+  { key: "email", header: "Email" },
+  { key: "phone_number", header: "Phone" },
+  {
+    key: "role",
+    header: "Role",
+    render: (row) => <Badge tone="neutral">{row.role}</Badge>,
+  },
+];
+
+/** Partner-scoped roster (GET /get_users_by_partner) — every user that
+ * partner has, not just the viewer's own hierarchy descendants. */
+export function PartnerUserTable({
+  users,
+  onSelect,
+}: {
+  users: PartnerUser[];
+  onSelect?: (user: PartnerUser) => void;
+}) {
+  const columns: Column<PartnerUser>[] = onSelect
+    ? [
+        ...partnerUserColumns,
+        {
+          key: "actions",
+          header: "",
+          render: (row) => (
+            <button
+              type="button"
+              className="text-blue-600 hover:underline"
+              onClick={() => onSelect(row)}
+            >
+              View
+            </button>
+          ),
+        },
+      ]
+    : partnerUserColumns;
+  return <DataTable columns={columns} rows={users} emptyText="No users found for this partner" />;
 }

@@ -3,6 +3,7 @@ import { ENDPOINTS } from "@/lib/endpoints";
 import type {
   CreateUserInput,
   PaginatedUsers,
+  PartnerUser,
   Role,
   UpdateUserInput,
   User,
@@ -17,6 +18,10 @@ export const usersApi = {
 
   getById(id: string): Promise<User> {
     return consoleApi.get<User>(ENDPOINTS.USER_BY_ID(id));
+  },
+
+  listByPartner(partnerId: string): Promise<PartnerUser[]> {
+    return consoleApi.get<PartnerUser[]>(ENDPOINTS.USERS_BY_PARTNER(partnerId));
   },
 
   create(input: CreateUserInput): Promise<User> {

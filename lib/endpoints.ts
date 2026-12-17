@@ -20,6 +20,8 @@ export const ENDPOINTS = {
     return url(`/users${suffix ? `?${suffix}` : ""}`);
   },
   USER_BY_ID: (id: string) => url(`/user/get_by_id/${id}`),
+  USERS_BY_PARTNER: (partnerId: string) =>
+    url(`/get_users_by_partner?partner_id=${encodeURIComponent(partnerId)}`),
   USER_CREATE: () => url("/do_signup?svc_name=console"),
   USER_UPDATE: (id: string) => url(`/user/${id}`),
   USER_DELETE: (id: string) => url(`/user/${id}`),

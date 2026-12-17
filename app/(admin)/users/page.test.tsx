@@ -9,9 +9,15 @@ jest.mock("@/features/users/hooks", () => ({
   useRoles: jest.fn(),
   useUpdateUser: jest.fn(),
   useDeleteUser: jest.fn(),
+  usePartnerUsers: jest.fn(() => ({ users: [], isLoading: false, error: null })),
+}));
+
+jest.mock("@/features/partners/hooks", () => ({
+  usePartners: jest.fn(() => ({ partners: [], isLoading: false, error: null })),
 }));
 
 const mockPush = jest.fn();
+
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));

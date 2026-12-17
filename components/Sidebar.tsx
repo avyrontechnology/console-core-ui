@@ -8,6 +8,7 @@ import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { useRoles } from "@/features/users/hooks";
 import { ADMIN_NAV_ITEMS } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,8 @@ export default function Sidebar() {
   }, {});
 
   const userInitial = (session?.user?.name?.[0] || session?.user?.email?.[0] || "S").toUpperCase();
+  const { data: roles } = useRoles();
+  const roleName = roles?.find((role) => role.id === session?.user?.roleId)?.name;
 
   return (
     <TooltipProvider delayDuration={100}>
@@ -164,6 +167,11 @@ export default function Sidebar() {
                   <p className="truncate text-[11px] text-brand-300/80">
                     {session?.user?.email || "Signed in as superadmin"}
                   </p>
+                  {roleName && (
+                    <p className="truncate text-[10px] font-medium uppercase tracking-wide text-brand-300/60">
+                      {roleName}
+                    </p>
+                  )}
                 </div>
               </div>
               <Button
@@ -190,6 +198,7 @@ export default function Sidebar() {
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={12}>
                   {session?.user?.name || session?.user?.email || "Superadmin"}
+                  {roleName ? ` · ${roleName}` : ""}
                 </TooltipContent>
               </Tooltip>
 

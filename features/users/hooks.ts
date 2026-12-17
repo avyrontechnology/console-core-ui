@@ -6,6 +6,7 @@ import { usersApi } from "./api";
 import type {
   CreateUserInput,
   PaginatedUsers,
+  PartnerUser,
   Role,
   UpdateUserInput,
   User,
@@ -62,6 +63,41 @@ export function useUsers(params?: UserListParams) {
     ...state,
     users: state.data?.users_data ?? [],
     totalCount: state.data?.total_count ?? 0,
+    refresh,
+  };
+}
+
+/** Users scoped to one partner (GET /get_users_by_partner) — unlike
+ * useUsers, this isn't hierarchy-filtered, so it's the one that actually
+ * shows every user a given partner has, regardless of who created them. */
+export function usePartnerUsers(partnerId: string | null) {
+  const [state, setState] = useState<AsyncState<PartnerUser[]>>(idle([]));
+
+  const refresh = useCallback(async () => {
+    if (!partnerId) {
+      setState(idle([]));
+      return;
+    }
+    setState((s) => ({ ...s, isLoading: true, error: null }));
+    try {
+      const data = await usersApi.listByPartner(partnerId);
+      setState({ data, isLoading: false, error: null });
+    } catch (error) {
+      setState({
+        data: [],
+        isLoading: false,
+        error: error instanceof Error ? error.message : "Failed to load users",
+      });
+    }
+  }, [partnerId]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  return {
+    ...state,
+    users: state.data ?? [],
     refresh,
   };
 }

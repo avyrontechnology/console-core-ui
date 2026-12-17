@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ChevronLeft,
@@ -34,8 +34,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { UserTable } from "@/features/users/components/UserTable";
-import { useDeleteUser, useRoles, useUpdateUser, useUsers } from "@/features/users/hooks";
+import { PartnerUserTable, UserTable } from "@/features/users/components/UserTable";
+import { usePartners } from "@/features/partners/hooks";
+import { useDeleteUser, usePartnerUsers, useRoles, useUpdateUser, useUsers } from "@/features/users/hooks";
 import { cn } from "@/lib/utils";
 import type { Role, User } from "@/types/user";
 
@@ -137,6 +138,22 @@ function UsersContent() {
     }
   };
 
+  // useUsers()/GET /users only returns the viewer's own hierarchy (descendants
+  // by parent_id), never every user a partner has — a user created from the
+  // New user form has no parent_id, so it's invisible above regardless of
+  // partner. Picking a partner here calls the partner-scoped GET
+  // /get_users_by_partner instead, which actually shows that partner's users.
+  const { partners } = usePartners();
+  const [partnerId, setPartnerId] = useState<string>("");
+  useEffect(() => {
+    if (!partnerId && partners.length > 0) setPartnerId(partners[0].id);
+  }, [partners, partnerId]);
+  const {
+    users: partnerUsers,
+    isLoading: isLoadingPartnerUsers,
+    error: partnerUsersError,
+  } = usePartnerUsers(partnerId || null);
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -228,6 +245,36 @@ function UsersContent() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Browse by partner: GET /users above is hierarchy-scoped to the
+          viewer, so it won't show every user a partner actually has. */}
+      <Card className="py-4">
+        <CardContent className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="partner-filter" className="text-xs font-medium text-slate-600">
+              Browse by partner
+            </label>
+            <NativeSelect
+              id="partner-filter"
+              aria-label="Select a partner"
+              value={partnerId}
+              onChange={(event) => setPartnerId(event.target.value)}
+              className="[&_[data-slot=native-select]]:h-8 [&_[data-slot=native-select]]:border-stone-200 [&_[data-slot=native-select]]:bg-stone-50/70 [&_[data-slot=native-select]]:text-xs"
+            >
+              {partners.map((partner) => (
+                <NativeSelectOption key={partner.id} value={partner.id}>
+                  {partner.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          {isLoadingPartnerUsers && <p className="text-xs text-slate-500">Loading…</p>}
+          {partnerUsersError && <p className="text-xs text-critical">{partnerUsersError}</p>}
+          {!isLoadingPartnerUsers && !partnerUsersError && partnerId && (
+            <PartnerUserTable users={partnerUsers} />
+          )}
+        </CardContent>
+      </Card>
 
       {/* Unified Directory Table Card */}
       <Card className="gap-0 py-0">

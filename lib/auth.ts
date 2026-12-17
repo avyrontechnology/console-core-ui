@@ -87,6 +87,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           id: t.userInfo?.id ?? t.sub ?? "",
           email: t.userInfo?.email ?? session.user?.email ?? "",
           name: t.userInfo?.name ?? session.user?.name ?? "",
+          roleId: t.userInfo?.role_id ?? null,
         },
       };
     },
