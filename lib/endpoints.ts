@@ -196,4 +196,6 @@ export const ENDPOINTS = {
     const query = userIds.map((id) => `user_ids=${encodeURIComponent(id)}`).join("&");
     return url(`/user-configs/${partnerId}${query ? `?${query}` : ""}`);
   },
+  PARTNER_CONFIGS: (partnerId: string) => url(`/partner-configs/${partnerId}`),
+  PARTNER_CONFIG_UPSERT: (partnerId: string) => url(`/partner-configs/${partnerId}`),
 } as const;

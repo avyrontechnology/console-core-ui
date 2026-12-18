@@ -41,6 +41,7 @@ import {
   PartnerMetaSection,
 } from "@/features/partner-meta/components/PartnerMetaComponents";
 import { usePartnerMeta, useSavePartnerMeta } from "@/features/partner-meta/hooks";
+import { PartnerConfigCard } from "@/features/partner-configs/components/PartnerConfigCard";
 import { PartnerForm } from "@/features/partners/components/PartnerForm";
 import {
   useDeletePartner,
@@ -354,6 +355,8 @@ function PartnerDetailContent({ id }: { id: string }) {
               )}
             </CardContent>
           </Card>
+
+          <PartnerConfigCard partnerId={partner.id} />
         </div>
 
         {/* Right Sidebar: Identifiers & Quick Links */}

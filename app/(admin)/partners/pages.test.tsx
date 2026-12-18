@@ -25,6 +25,10 @@ jest.mock("@/features/partner-meta/hooks", () => ({
   useSavePartnerMeta: jest.fn(),
 }));
 
+jest.mock("@/features/partner-configs/components/PartnerConfigCard", () => ({
+  PartnerConfigCard: () => <div data-testid="partner-config-card" />,
+}));
+
 jest.mock("@/components/ProtectedRoute", () => ({
   __esModule: true,
   default: ({ children }: { children: React.ReactNode }) => <>{children}</>,
