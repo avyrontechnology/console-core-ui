@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-20T10:55:01.186Z",
+  "featureSlug": "call-billing-form",
+  "allPassed": true,
+  "stages": {
+    "specHarness": {
+      "valid": true,
+      "issues": [],
+      "specPath": "/home/vikram-sengar/console-core-ui/specs/active/call-billing-form/spec.md"
+    },
+    "shadcnHarness": {
+      "compliant": true,
+      "totalFilesScanned": 3,
+      "issues": []
+    },
+    "archHarness": {
+      "compliant": true,
+      "totalFilesScanned": 282,
+      "issues": []
+    },
+    "testHarness": {
+      "allPassed": true,
+      "results": [
+        {
+          "name": "TypeScript Check",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "ESLint",
+          "passed": true,
+          "output": null
+        },
+        {
+          "name": "Jest Tests & Coverage",
+          "passed": true,
+          "output": null
+        }
+      ]
+    }
+  }
+}
