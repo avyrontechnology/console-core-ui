@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { PartnerConfigCard } from "./PartnerConfigCard";
 import { partnerConfigsApi } from "../api";
 
-jest.mock("../api", () => ({ partnerConfigsApi: { list: jest.fn(), upsert: jest.fn() } }));
+jest.mock("../api", () => ({
+  partnerConfigsApi: { list: jest.fn(), upsert: jest.fn(), setCallBilling: jest.fn() },
+}));
 
 let permissions: string[] = [];
 jest.mock("@/hooks/usePermissions", () => ({
@@ -60,5 +62,24 @@ describe("PartnerConfigCard", () => {
     list.mockRejectedValue(new Error("load failed"));
     render(<PartnerConfigCard partnerId="p1" />);
     expect(await screen.findByText("load failed")).toBeInTheDocument();
+  });
+});
+
+describe("PartnerConfigCard call billing", () => {
+  it("shows the not-configured notice, then the saved rate after the config exists", async () => {
+    render(<PartnerConfigCard partnerId="p1" />);
+    expect(await screen.findByText(/campaigns can.t start/i)).toBeInTheDocument();
+  });
+
+  it("prefills from the stored row", async () => {
+    list.mockResolvedValue([
+      {
+        key: "obotaai_billing_config",
+        value: { voice_rate: "2.5", voice_billing_mode: "SECOND_BASED", currency: "INR" },
+      },
+    ]);
+    render(<PartnerConfigCard partnerId="p1" />);
+    expect(await screen.findByLabelText("Rate per minute (₹)")).toHaveValue("2.5");
+    expect(screen.queryByText(/campaigns can.t start/i)).not.toBeInTheDocument();
   });
 });

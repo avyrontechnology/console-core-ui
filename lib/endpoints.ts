@@ -198,4 +198,5 @@ export const ENDPOINTS = {
   },
   PARTNER_CONFIGS: (partnerId: string) => url(`/partner-configs/${partnerId}`),
   PARTNER_CONFIG_UPSERT: (partnerId: string) => url(`/partner-configs/${partnerId}`),
+  PARTNER_CONFIG_BILLING: (partnerId: string) => url(`/partner-configs/${partnerId}/billing`),
 } as const;

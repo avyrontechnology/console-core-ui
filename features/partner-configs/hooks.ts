@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { partnerConfigsApi } from "./api";
+import { parseCallBilling } from "./schema";
 import {
   PARTNER_CONFIG_KEYS,
+  type CallBillingConfig,
   type PartnerConfig,
   type PartnerConfigFlags,
 } from "@/types/partner-config";
@@ -27,29 +29,43 @@ export function toFlags(configs: PartnerConfig[]): PartnerConfigFlags {
 }
 
 export function usePartnerConfigs(partnerId: string | null) {
-  const [flags, setFlags] = useState<PartnerConfigFlags | null>(null);
+  const [configs, setConfigs] = useState<PartnerConfig[] | null>(null);
   const [isLoading, setIsLoading] = useState(Boolean(partnerId));
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!partnerId) return;
-    setIsLoading(true);
-    setError(null);
-    try {
-      setFlags(toFlags(await partnerConfigsApi.list(partnerId)));
-    } catch (err) {
-      setFlags(null);
-      setError(toMessage(err));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [partnerId]);
+  /** `silent` refetches without flipping `isLoading`, so forms stay mounted (no flash, no lost state). */
+  const refresh = useCallback(
+    async (silent = false) => {
+      if (!partnerId) return;
+      if (!silent) setIsLoading(true);
+      setError(null);
+      try {
+        setConfigs(await partnerConfigsApi.list(partnerId));
+      } catch (err) {
+        setConfigs(null);
+        setError(toMessage(err));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [partnerId],
+  );
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  return { flags, isLoading, error, refresh };
+  const flags = useMemo<PartnerConfigFlags | null>(
+    () => (configs ? toFlags(configs) : null),
+    [configs],
+  );
+  /** `null` = call billing not configured (or stored value unusable). */
+  const billing = useMemo<CallBillingConfig | null>(
+    () => (configs ? parseCallBilling(configs) : null),
+    [configs],
+  );
+
+  return { flags, billing, isLoading, error, refresh };
 }
 
 export function useSavePartnerConfigs() {
@@ -61,6 +77,26 @@ export function useSavePartnerConfigs() {
     setError(null);
     try {
       return await partnerConfigsApi.upsert(partnerId, changes);
+    } catch (err) {
+      setError(toMessage(err));
+      throw err;
+    } finally {
+      setIsSaving(false);
+    }
+  }, []);
+
+  return { save, isSaving, error };
+}
+
+export function useSaveCallBilling() {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = useCallback(async (partnerId: string, config: CallBillingConfig) => {
+    setIsSaving(true);
+    setError(null);
+    try {
+      return await partnerConfigsApi.setCallBilling(partnerId, config);
     } catch (err) {
       setError(toMessage(err));
       throw err;

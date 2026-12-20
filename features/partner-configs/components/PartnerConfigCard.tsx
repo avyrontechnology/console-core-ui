@@ -7,10 +7,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePartnerConfigs, useSavePartnerConfigs } from "../hooks";
+import { CallBillingForm } from "./CallBillingForm";
 import { PARTNER_CONFIG_KEYS, type PartnerConfigFlags } from "@/types/partner-config";
 
 function humanize(key: string): string {
@@ -21,7 +23,7 @@ function humanize(key: string): string {
 }
 
 export function PartnerConfigCard({ partnerId }: { partnerId: string }) {
-  const { flags, isLoading, error: loadError, refresh } = usePartnerConfigs(partnerId);
+  const { flags, billing, isLoading, error: loadError, refresh } = usePartnerConfigs(partnerId);
   const { save, isSaving, error: saveError } = useSavePartnerConfigs();
   const { hasPermission } = usePermissions();
   const canEdit = hasPermission("console:upsert_partner_config");
@@ -114,6 +116,14 @@ export function PartnerConfigCard({ partnerId }: { partnerId: string }) {
                 </Button>
               </div>
             )}
+            <Separator />
+            <CallBillingForm
+              key={partnerId}
+              partnerId={partnerId}
+              billing={billing}
+              canEdit={canEdit}
+              onSaved={() => refresh(true)}
+            />
           </>
         )}
       </CardContent>

@@ -36,3 +36,15 @@ export const PARTNER_CONFIG_KEYS = [
 export type PartnerConfigKey = (typeof PARTNER_CONFIG_KEYS)[number];
 
 export type PartnerConfigFlags = Record<PartnerConfigKey, boolean>;
+
+/** partner_config row key holding the per-partner call billing rate (console-core spec 0001). */
+export const CALL_BILLING_CONFIG_KEY = "obotaai_billing_config";
+
+export type VoiceBillingMode = "MINUTE_BASED" | "SECOND_BASED";
+
+/** Mirror of console-core `CallBillingConfig`. The rate is a decimal STRING (exact, never a float). */
+export interface CallBillingConfig {
+  voice_rate: string;
+  voice_billing_mode: VoiceBillingMode;
+  currency: string;
+}
