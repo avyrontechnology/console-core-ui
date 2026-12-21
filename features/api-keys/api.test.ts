@@ -16,6 +16,7 @@ const mocked = consoleApi as unknown as {
   post: jest.Mock;
   patch: jest.Mock;
   put: jest.Mock;
+  delete: jest.Mock;
 };
 
 describe("apiKeysApi", () => {
@@ -41,5 +42,26 @@ describe("apiKeysApi", () => {
     });
     expect(mocked.patch).toHaveBeenCalledWith(expect.stringContaining("/api_key"), { scopes: [] });
     expect(mocked.put).toHaveBeenCalledWith(expect.stringContaining("/inactivate_api_key"));
+  });
+
+  it("lists keys for the partner", async () => {
+    mocked.get.mockResolvedValue([]);
+    await apiKeysApi.list("p1");
+    expect(mocked.get).toHaveBeenCalledWith(expect.stringContaining("/api_keys?partner_id=p1"));
+  });
+
+  it("creates a key with scopes and audiences", async () => {
+    mocked.post.mockResolvedValue({ id: "1", key: "ck_live_x" });
+    const input = { scopes: ["talko:get_leads"], audiences: ["talko"], expires_at: null };
+    await apiKeysApi.create(input);
+    expect(mocked.post).toHaveBeenCalledWith(expect.stringMatching(/\/api_keys$/), input);
+  });
+
+  it("revokes one key by id", async () => {
+    mocked.delete.mockResolvedValue({ id: "k 1" });
+    await apiKeysApi.revoke("k 1", "p1");
+    expect(mocked.delete).toHaveBeenCalledWith(
+      expect.stringContaining("/api_keys/k%201?partner_id=p1"),
+    );
   });
 });

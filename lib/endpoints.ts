@@ -144,6 +144,17 @@ export const ENDPOINTS = {
   // Backend always inactivates the caller's own partner's key -- it has no
   // partner_id override, unlike get/rotate/update.
   API_KEY_INACTIVATE: () => url("/inactivate_api_key"),
+  // Multi-key (spec api-keys-multi): list / create / revoke individual keys.
+  API_KEYS_LIST: (partnerId?: string) =>
+    url(partnerId ? `/api_keys?partner_id=${encodeURIComponent(partnerId)}` : "/api_keys"),
+  API_KEYS_CREATE: (partnerId?: string) =>
+    url(partnerId ? `/api_keys?partner_id=${encodeURIComponent(partnerId)}` : "/api_keys"),
+  API_KEYS_REVOKE: (keyId: string, partnerId?: string) =>
+    url(
+      partnerId
+        ? `/api_keys/${encodeURIComponent(keyId)}?partner_id=${encodeURIComponent(partnerId)}`
+        : `/api_keys/${encodeURIComponent(keyId)}`,
+    ),
   AUDIT_LOGS: (params?: {
     resource?: string;
     action?: string;

@@ -1,6 +1,6 @@
 import { consoleApi } from "@/lib/console";
 import { ENDPOINTS } from "@/lib/endpoints";
-import type { ApiKey, RotateKeyInput, UpdateKeyInput } from "@/types/api-key";
+import type { ApiKey, CreateKeyInput, RotateKeyInput, UpdateKeyInput } from "@/types/api-key";
 
 /** All API-key HTTP calls, in one place. Scoped to a partner -- the
  * caller's own by default, or another partner when partnerId is given
@@ -16,6 +16,21 @@ export const apiKeysApi = {
 
   update(input: UpdateKeyInput, partnerId?: string): Promise<ApiKey> {
     return consoleApi.patch<ApiKey>(ENDPOINTS.API_KEY_UPDATE(partnerId), input);
+  },
+
+  /** Every active key for the partner, including view-only engine mirrors. */
+  list(partnerId?: string): Promise<ApiKey[]> {
+    return consoleApi.get<ApiKey[]>(ENDPOINTS.API_KEYS_LIST(partnerId));
+  },
+
+  /** Creates an additional key. The raw secret is in the response once and never again. */
+  create(input: CreateKeyInput, partnerId?: string): Promise<ApiKey> {
+    return consoleApi.post<ApiKey>(ENDPOINTS.API_KEYS_CREATE(partnerId), input);
+  },
+
+  /** Revokes one key by id; the partner's other keys stay active. */
+  revoke(keyId: string, partnerId?: string): Promise<ApiKey> {
+    return consoleApi.delete<ApiKey>(ENDPOINTS.API_KEYS_REVOKE(keyId, partnerId));
   },
 
   /** Always acts on the caller's own partner -- the backend has no
