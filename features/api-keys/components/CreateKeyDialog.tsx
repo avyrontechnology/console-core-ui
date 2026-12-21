@@ -33,6 +33,7 @@ import {
   expiryToEpochMs,
   scopeMatchesAudience,
   type CreateKeyForm,
+  FULL_ACCESS_SCOPE,
 } from "../schema";
 
 interface CreateKeyDialogProps {
@@ -54,6 +55,13 @@ function visibleForAudiences(permissions: Permission[], audiences: string[]): Pe
   );
 }
 
+const emptyForm: CreateKeyForm = {
+  description: "",
+  audiences: AUDIENCE_OPTIONS.map((option) => option.value),
+  scopes: [],
+  expiry: "90",
+};
+
 function toggle(list: string[], value: string, on: boolean): string[] {
   return on ? [...new Set([...list, value])] : list.filter((item) => item !== value);
 }
@@ -66,12 +74,9 @@ export function CreateKeyDialog({
   onCreate,
   onClose,
 }: CreateKeyDialogProps) {
-  const [form, setForm] = useState<CreateKeyForm>({
-    description: "",
-    audiences: [],
-    scopes: [],
-    expiry: "90",
-  });
+  const [form, setForm] = useState<CreateKeyForm>(emptyForm);
+  // Default: one key with full access on both products. Narrowing is opt-in.
+  const [fullAccess, setFullAccess] = useState(true);
   const [search, setSearch] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
@@ -85,12 +90,14 @@ export function CreateKeyDialog({
     );
   }, [permissions, form.audiences, search]);
 
-  const parsed = createKeySchema.safeParse(form);
+  const effective = fullAccess ? { ...form, scopes: [FULL_ACCESS_SCOPE] } : form;
+  const parsed = createKeySchema.safeParse(effective);
   const issue = (field: string) =>
     parsed.success ? undefined : parsed.error.issues.find((i) => i.path[0] === field)?.message;
 
   const reset = () => {
-    setForm({ description: "", audiences: [], scopes: [], expiry: "90" });
+    setForm(emptyForm);
+    setFullAccess(true);
     setSearch("");
     setSubmitted(false);
   };
@@ -189,59 +196,70 @@ export function CreateKeyDialog({
           </FieldDescription>
         </Field>
 
-        <Field>
-          <FieldLabel htmlFor="scope-search">Scopes ({form.scopes.length} selected)</FieldLabel>
-          {form.audiences.length === 0 ? (
-            <FieldDescription>Pick a product above to see its scopes.</FieldDescription>
-          ) : (
-            <>
-              <Input
-                id="scope-search"
-                placeholder="Filter scopes"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-              <ScrollArea className="h-40 rounded-md border">
-                <div className="space-y-2 p-3">
-                  {available.length === 0 && (
-                    <p className="text-xs text-slate-500">No scopes match.</p>
-                  )}
-                  {available.map((permission) => (
-                    <div key={permission.id} className="flex items-center gap-2">
-                      <Checkbox
-                        id={`scope-${permission.id}`}
-                        checked={form.scopes.includes(permission.slug)}
-                        onCheckedChange={(on) =>
-                          setForm({
-                            ...form,
-                            scopes: toggle(form.scopes, permission.slug, on === true),
-                          })
-                        }
-                      />
-                      <Label htmlFor={`scope-${permission.id}`} className="font-mono text-xs">
-                        {permission.slug}
-                      </Label>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setForm({
-                    ...form,
-                    scopes: [...new Set([...form.scopes, ...available.map((p) => p.slug)])],
-                  })
-                }
-              >
-                Select all shown
-              </Button>
-            </>
-          )}
-          {submitted && issue("scopes") && <FieldError>{issue("scopes")}</FieldError>}
+        <Field orientation="horizontal">
+          <Checkbox
+            id="full-access"
+            checked={fullAccess}
+            onCheckedChange={(on) => setFullAccess(on === true)}
+          />
+          <FieldLabel htmlFor="full-access">Full access to the selected products</FieldLabel>
         </Field>
+
+        {!fullAccess && (
+          <Field>
+            <FieldLabel htmlFor="scope-search">Scopes ({form.scopes.length} selected)</FieldLabel>
+            {form.audiences.length === 0 ? (
+              <FieldDescription>Pick a product above to see its scopes.</FieldDescription>
+            ) : (
+              <>
+                <Input
+                  id="scope-search"
+                  placeholder="Filter scopes"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <ScrollArea className="h-40 rounded-md border">
+                  <div className="space-y-2 p-3">
+                    {available.length === 0 && (
+                      <p className="text-xs text-slate-500">No scopes match.</p>
+                    )}
+                    {available.map((permission) => (
+                      <div key={permission.id} className="flex items-center gap-2">
+                        <Checkbox
+                          id={`scope-${permission.id}`}
+                          checked={form.scopes.includes(permission.slug)}
+                          onCheckedChange={(on) =>
+                            setForm({
+                              ...form,
+                              scopes: toggle(form.scopes, permission.slug, on === true),
+                            })
+                          }
+                        />
+                        <Label htmlFor={`scope-${permission.id}`} className="font-mono text-xs">
+                          {permission.slug}
+                        </Label>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      scopes: [...new Set([...form.scopes, ...available.map((p) => p.slug)])],
+                    })
+                  }
+                >
+                  Select all shown
+                </Button>
+              </>
+            )}
+            {submitted && issue("scopes") && <FieldError>{issue("scopes")}</FieldError>}
+          </Field>
+        )}
 
         {error && (
           <Alert variant="destructive">

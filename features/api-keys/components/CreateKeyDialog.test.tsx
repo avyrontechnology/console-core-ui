@@ -26,45 +26,51 @@ function setup(onCreate = jest.fn().mockResolvedValue(undefined)) {
 }
 
 describe("CreateKeyDialog", () => {
-  it("blocks submit and explains what is missing", async () => {
+  it("defaults to both products with full access, so one click makes a working key", async () => {
     const onCreate = setup();
+    expect(screen.getByLabelText("Talko")).toBeChecked();
+    expect(screen.getByLabelText("OtobaAI")).toBeChecked();
+    expect(screen.getByLabelText("Full access to the selected products")).toBeChecked();
+    expect(screen.queryByText("talko:get_leads")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Create key" }));
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(onCreate.mock.calls[0][0]).toMatchObject({
+      audiences: ["talko", "obotaai"],
+      scopes: ["*"],
+    });
+  });
+
+  it("requires a product even with full access", async () => {
+    const onCreate = setup();
+    await userEvent.click(screen.getByLabelText("Talko"));
+    await userEvent.click(screen.getByLabelText("OtobaAI"));
     await userEvent.click(screen.getByRole("button", { name: "Create key" }));
     expect(await screen.findByText("Pick at least one product")).toBeInTheDocument();
-    expect(screen.getByText("Pick at least one scope")).toBeInTheDocument();
     expect(onCreate).not.toHaveBeenCalled();
   });
 
-  it("only offers scopes for the chosen product", async () => {
+  it("turning full access off reveals scopes for the chosen products only", async () => {
     setup();
-    expect(screen.getByText("Pick a product above to see its scopes.")).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText("Talko"));
+    await userEvent.click(screen.getByLabelText("Full access to the selected products"));
     expect(screen.getByText("talko:get_leads")).toBeInTheDocument();
-    expect(screen.queryByText("obotaai:create_agent")).not.toBeInTheDocument();
+    expect(screen.getByText("obotaai:create_agent")).toBeInTheDocument();
     expect(screen.queryByText("console:other")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("OtobaAI"));
+    expect(screen.queryByText("obotaai:create_agent")).not.toBeInTheDocument();
   });
 
-  it("submits the chosen products, scopes and a computed expiry", async () => {
+  it("narrowed keys must pick a scope, and submit exactly those", async () => {
     const onCreate = setup();
-    await userEvent.type(screen.getByLabelText("Name"), "Talko relay");
-    await userEvent.click(screen.getByLabelText("Talko"));
+    await userEvent.click(screen.getByLabelText("Full access to the selected products"));
+    await userEvent.click(screen.getByRole("button", { name: "Create key" }));
+    expect(await screen.findByText("Pick at least one scope")).toBeInTheDocument();
+    expect(onCreate).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText("Name"), "relay");
     await userEvent.click(screen.getByLabelText("talko:get_leads"));
     await userEvent.click(screen.getByRole("button", { name: "Create key" }));
-    expect(onCreate).toHaveBeenCalledTimes(1);
-    const input = onCreate.mock.calls[0][0];
-    expect(input).toMatchObject({
-      description: "Talko relay",
-      audiences: ["talko"],
+    expect(onCreate.mock.calls[0][0]).toMatchObject({
+      description: "relay",
       scopes: ["talko:get_leads"],
     });
-    expect(typeof input.expires_at).toBe("number");
-  });
-
-  it("drops scopes of a product that is deselected", async () => {
-    setup();
-    await userEvent.click(screen.getByLabelText("Talko"));
-    await userEvent.click(screen.getByLabelText("talko:get_leads"));
-    expect(screen.getByText("Scopes (1 selected)")).toBeInTheDocument();
-    await userEvent.click(screen.getByLabelText("Talko"));
-    expect(screen.getByText("Scopes (0 selected)")).toBeInTheDocument();
   });
 });

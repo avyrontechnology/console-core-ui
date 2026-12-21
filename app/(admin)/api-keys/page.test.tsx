@@ -93,8 +93,6 @@ describe("API keys page", () => {
   it("creates a key, shows the secret once, and refreshes the list", async () => {
     const { create, refresh } = setup();
     await userEvent.click(screen.getByRole("button", { name: /New key/ }));
-    await userEvent.click(screen.getByLabelText("Talko"));
-    await userEvent.click(screen.getByLabelText("talko:get_leads"));
     await userEvent.click(screen.getByRole("button", { name: "Create key" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(await screen.findByLabelText("New API key")).toHaveValue("ck_live_secretvalue");

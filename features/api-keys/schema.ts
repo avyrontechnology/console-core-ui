@@ -21,6 +21,9 @@ export function scopeMatchesAudience(slug: string, audience: string): boolean {
   return audience === "obotaai" && OBOTAAI_LITERAL_SCOPES.includes(slug);
 }
 
+/** The catalog's everything scope: Talko treats it as every route, the engine as owner-level. */
+export const FULL_ACCESS_SCOPE = "*";
+
 /** Expiry presets; `null` = never expires. */
 export const EXPIRY_OPTIONS = [
   { value: "30", label: "30 days" },
