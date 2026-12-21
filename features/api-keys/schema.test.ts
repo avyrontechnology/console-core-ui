@@ -1,4 +1,4 @@
-import { createKeySchema, displayKey, expiryToEpochMs } from "./schema";
+import { createKeySchema, displayKey, expiryToEpochMs, scopeMatchesAudience } from "./schema";
 
 describe("createKeySchema", () => {
   const valid = {
@@ -41,5 +41,15 @@ describe("displayKey", () => {
     );
     expect(displayKey({ key: "supersecretvalue", source: "engine" })).toBe("engine key");
     expect(displayKey({ key: "supersecretvalue" })).toBe("supe…");
+  });
+});
+
+describe("scopeMatchesAudience", () => {
+  it("matches prefixed slugs and OtobaAI's literal engine scopes only for their product", () => {
+    expect(scopeMatchesAudience("talko:initiate_call", "talko")).toBe(true);
+    expect(scopeMatchesAudience("talko:initiate_call", "obotaai")).toBe(false);
+    expect(scopeMatchesAudience("calls:write", "obotaai")).toBe(true);
+    expect(scopeMatchesAudience("calls:write", "talko")).toBe(false);
+    expect(scopeMatchesAudience("console:add_partner", "obotaai")).toBe(false);
   });
 });

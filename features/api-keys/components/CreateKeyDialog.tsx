@@ -31,6 +31,7 @@ import {
   EXPIRY_OPTIONS,
   createKeySchema,
   expiryToEpochMs,
+  scopeMatchesAudience,
   type CreateKeyForm,
 } from "../schema";
 
@@ -49,7 +50,7 @@ function visibleForAudiences(permissions: Permission[], audiences: string[]): Pe
   return permissions.filter(
     (permission) =>
       permission.is_active &&
-      audiences.some((audience) => permission.slug.startsWith(`${audience}:`)),
+      audiences.some((audience) => scopeMatchesAudience(permission.slug, audience)),
   );
 }
 
@@ -151,7 +152,7 @@ export function CreateKeyDialog({
                       // Drop scopes of a product that was just deselected.
                       scopes: form.scopes.filter((scope) =>
                         toggle(form.audiences, option.value, on === true).some((aud) =>
-                          scope.startsWith(`${aud}:`),
+                          scopeMatchesAudience(scope, aud),
                         ),
                       ),
                     })
